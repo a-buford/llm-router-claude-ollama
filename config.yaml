@@ -1,0 +1,56 @@
+# LLM Router — Configuration
+#
+# This file maps request categories to Ollama models. The router uses
+# heuristics first; if confidence is low and the classifier is enabled,
+# it asks a tiny LLM to break the tie.
+#
+# Required categories: vision, coding, agentic, general, fallback
+
+ollama_base_url: http://localhost:11434
+listen_host: 127.0.0.1
+listen_port: 11435
+request_timeout_seconds: 600
+
+allow_header_override: true
+log_level: INFO
+log_routing_decisions: true
+
+routes:
+  vision:
+    model: llava:13b
+    description: "Image and screenshot understanding"
+    supports_vision: true
+
+  coding:
+    model: qwen3.5-coder:latest
+    description: "Code generation, refactoring, debugging"
+    requires_tools: false
+
+  agentic:
+    model: glm-4.7-flash
+    description: "Tool-heavy multi-step tasks (Claude Code agentic loops)"
+    requires_tools: true
+
+  general:
+    model: qwen3.5:latest
+    description: "General reasoning, Q&A, writing"
+    requires_tools: false
+
+  fallback:
+    # Used when a requested category isn't defined above.
+    model: qwen3.5:latest
+    description: "Safe default for unmatched routes"
+
+classifier:
+  # When heuristic confidence is below `confidence_threshold`, the router
+  # asks this small model to classify the request. Set enabled: false to
+  # disable the fallback entirely and stick to pure heuristics.
+  enabled: true
+  model: qwen3.5:0.5b
+  timeout_seconds: 3.0
+  confidence_threshold: 0.6
+
+heuristics:
+  long_context_tokens: 4000      # > this many tokens => prefer reasoning model
+  coding_signal_threshold: 1     # >= this many coding signals => coding route
+  tools_threshold: 1             # >= this many tool defs => agentic route

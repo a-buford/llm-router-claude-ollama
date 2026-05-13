@@ -1,0 +1,30 @@
+[Unit]
+Description=LLM Router - Anthropic-compatible proxy for Ollama
+Documentation=https://github.com/a-buford/llm-router-claude-ollama
+After=network-online.target ollama.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Replace these placeholders during install (install.sh handles it for you):
+#   __USER__              -> the Linux user that owns the venv (e.g. anfernee)
+#   __INSTALL_DIR__       -> absolute path to the cloned repo
+#   __CONFIG_PATH__       -> absolute path to config.yaml
+User=__USER__
+WorkingDirectory=__INSTALL_DIR__
+Environment="LLM_ROUTER_CONFIG=__CONFIG_PATH__"
+Environment="PYTHONUNBUFFERED=1"
+ExecStart=__INSTALL_DIR__/.venv/bin/llm-router
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target
